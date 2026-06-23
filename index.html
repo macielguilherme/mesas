@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validação de Ocupação Semanal de Mesas - DocZ</title>
+    <style>
+        /* ===== RESET ===== */
+        html, body {
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: #fafafa;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #595959;
+            font-size: 12px;
+        }
+
+        /* ===== MODAL / BACKDROP ===== */
+        #popup-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .ui-dialog {
+            background: #585858;
+            padding: 5px;
+            border-radius: 5px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            width: 95%;
+            max-width: 640px;
+            margin: auto;
+        }
+
+        /* ===== TITLEBAR ===== */
+        .ui-dialog-titlebar {
+            background: url("https://docz.sosdocs.com.br/Docz/app/images/backgrounds/titleBg.png") repeat-x 0 0;
+            border-bottom: 1px solid #cdcdcd;
+            height: 36px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 10px;
+            border-radius: 3px 3px 0 0;
+        }
+
+        .ui-dialog-title {
+            font-weight: bold;
+            color: #595959;
+            font-size: 12px;
+        }
+
+        .close-x {
+            text-decoration: none;
+            color: #595959;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .close-x:hover {
+            color: #000;
+        }
+
+        .ui-dialog-content {
+            background-color: #fafafa;
+            padding: 15px;
+            border-radius: 0 0 2px 2px;
+        }
+
+        /* ===== SISTEMA DE ABAS LEGADO ===== */
+        .listaConteudoDiv {
+            width: 100%;
+            height: 37px;
+            background: url("https://docz.sosdocs.com.br/Docz/app/images/backgrounds/titleBg.png") repeat-x;
+            border-bottom: 1px solid #cdcdcd;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        ul.tabs {
+            display: flex;
+            list-style: none;
+            white-space: nowrap;
+            margin: 0;
+            padding: 0;
+        }
+
+        ul.tabs li {
+            height: 36px;
+            line-height: 38px;
+            border-right: 1px solid #cdcdcd;
+            font-size: 12px;
+        }
+
+        ul.tabs li a {
+            padding: 0 15px;
+            text-decoration: none;
+            color: #595959;
+            display: block;
+        }
+
+        html ul.tabs li.activeTab {
+            background-color: #fafafa;
+            height: 37px;
+            font-weight: bold;
+        }
+
+        html ul.tabs li.activeTab a {
+            color: #3672a0;
+        }
+
+        .clear {
+            clear: both;
+        }
+
+        .tab-container {
+            padding: 15px 5px 5px 5px;
+            display: none;
+        }
+
+        .tab-container.active-content {
+            display: block;
+        }
+
+        .info-header {
+            margin-bottom: 15px;
+            font-size: 11px;
+            color: #666666;
+            line-height: 1.5;
+            border-bottom: 1px dashed #cdcdcd;
+            padding-bottom: 8px;
+        }
+
+        /* ===== GRID LAYOUT FISICO ===== */
+        .layout-container {
+            background: #ffffff;
+            border: 1px solid #cdcdcd;
+            border-radius: 3px;
+            padding: 25px;
+            display: flex;
+            gap: 35px;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+        }
+
+        .left-pillars {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .right-matrix {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .matrix-row {
+            display: flex;
+            gap: 20px;
+        }
+
+        .matrix-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0px;
+        }
+
+        /* ===== BLOCOS VISUAIS FIXOS ===== */
+        .block {
+            border: 5px solid #000000;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10px;
+            font-weight: bold;
+            color: #888888;
+            background-color: #ffffff;
+            text-align: center;
+            padding: 2px;
+            cursor: default;
+        }
+
+        .block span.label-mesa {
+            font-size: 9px;
+            color: #999999;
+            display: block;
+            margin-bottom: 2px;
+            font-weight: normal;
+        }
+
+        .block-vertical {
+            width: 55px;
+            height: 95px;
+        }
+
+        .block-horizontal {
+            width: 170px;
+            height: 38px;
+        }
+
+        .matrix-group .block-horizontal:first-child {
+            border-bottom: 2.5px solid #000000;
+        }
+        .matrix-group .block-horizontal:last-child {
+            border-top: 2.5px solid #000000;
+        }
+
+        /* Estado Escala Ativa (Cinza Ocupado) */
+        .block.selected {
+            background-color: #808080 !important;
+            color: #ffffff !important;
+        }
+        
+        .block.selected span.label-mesa {
+            color: #cccccc !important;
+        }
+
+        /* Estado Indisponível / Vermelhinho Legado */
+        .block.unavailable {
+            background-color: #fff1f0 !important;
+            border-color: #9f352b !important;
+            color: #9f352b !important;
+        }
+
+        .block.unavailable span.label-mesa {
+            color: #ba4f45 !important;
+        }
+
+        /* ===== BOTÕES ===== */
+        .button-wrapper {
+            text-align: right;
+            border-top: 1px double #ccc;
+            padding-top: 15px;
+            margin-top: 15px;
+        }
+
+        .button, .btn-docz {
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            padding: 8px 25px;
+            border-radius: 2px;
+            color: #fff;
+            border: none;
+            font-family: Arial, Helvetica, sans-serif;
+            display: inline-block;
+            background-image: url("https://docz.sosdocs.com.br/Docz/app/images/ui/usualButtons.png");
+            background-repeat: repeat-x;
+        }
+
+        .greenB {
+            background-position: 0 -425px;
+            border: 1px solid #7ca82a;
+        }
+    </style>
+</head>
+<body>
+
+<div id="popup-backdrop">
+    <div class="ui-dialog">
+        <div class="ui-dialog-titlebar">
+            <span class="ui-dialog-title">Histórico de Ocupação de Postos de Trabalho</span>
+            <a href="javascript:void(0)" onclick="fecharPopup()" class="close-x">✖</a>
+        </div>
+
+        <div class="ui-dialog-content">
+            <!-- Barra de Abas Semanal -->
+            <div class="listaConteudoDiv">
+                <ul class="tabs">
+                    <li class="activeTab" id="tab-segunda"><a href="javascript:void(0)" onclick="alternarAba('segunda')">Segunda-feira</a></li>
+                    <li id="tab-terca"><a href="javascript:void(0)" onclick="alternarAba('terca')">Terça-feira</a></li>
+                    <li id="tab-quarta"><a href="javascript:void(0)" onclick="alternarAba('quarta')">Quarta-feira</a></li>
+                    <li id="tab-quinta"><a href="javascript:void(0)" onclick="alternarAba('quinta')">Quinta-feira</a></li>
+                    <li id="tab-sexta"><a href="javascript:void(0)" onclick="alternarAba('sexta')">Sexta-feira</a></li>
+                </ul>
+                <div class="clear"></div>
+            </div>
+
+            <!-- SEGUNDA-FEIRA -->
+            <div id="content-segunda" class="tab-container active-content">
+                <div class="info-header">Presentes: Ariel, Guilherme, Lucas, Márcio, Natalia, Thanner e Wesley. <strong>Resultado: Sem conflito.</strong></div>
+                <div class="layout-container">
+                    <div class="left-pillars">
+                        <div class="block block-vertical unavailable"><span class="label-mesa">P1</span>Indisponível</div>
+                        <div class="block block-vertical selected"><span class="label-mesa">P2</span>Thanner</div>
+                    </div>
+                    <div class="right-matrix">
+                        <div class="matrix-row">
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 1</span>Natalia</div>
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 2</span>Guilherme</div>
+                        </div>
+                        <div class="matrix-row">
+                            <div class="matrix-group">
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 3</span>Lucas</div>
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 4</span>Ariel</div>
+                            </div>
+                            <div class="matrix-group">
+                                <div class="block block-horizontal"><span class="label-mesa">Mesa 5</span>Livre</div>
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 6</span>Márcio</div>
+                            </div>
+                        </div>
+                        <div class="matrix-row">
+                            <div class="block block-horizontal"><span class="label-mesa">Mesa 7</span>Livre</div>
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 8</span>Wesley</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TERÇA-FEIRA -->
+            <div id="content-terca" class="tab-container">
+                <div class="info-header">Presentes: Ariel, Fábio, Guilherme, Lucas, Miqueas, Natalia e Wesley. <strong>Resultado: Sem conflito.</strong></div>
+                <div class="layout-container">
+                    <div class="left-pillars">
+                        <div class="block block-vertical unavailable"><span class="label-mesa">P1</span>Indisponível</div>
+                        <div class="block block-vertical unavailable"><span class="label-mesa">P2</span>Indisponível</div>
+                    </div>
+                    <div class="right-matrix">
+                        <div class="matrix-row">
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 1</span>Natalia</div>
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 2</span>Guilherme</div>
+                        </div>
+                        <div class="matrix-row">
+                            <div class="matrix-group">
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 3</span>Lucas</div>
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 4</span>Ariel</div>
+                            </div>
+                            <div class="matrix-group">
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 5</span>Fábio</div>
+                                <div class="block block-horizontal"><span class="label-mesa">Mesa 6</span>Livre</div>
+                            </div>
+                        </div>
+                        <div class="matrix-row">
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 7</span>Miqueas</div>
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 8</span>Wesley</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QUARTA-FEIRA -->
+            <div id="content-quarta" class="tab-container">
+                <div class="info-header">Presentes: Abner, André, Fábio, Guilherme, Lucas, Márcio, Miqueas e Thanner. <strong>Resultado: Sem conflito.</strong></div>
+                <div class="layout-container">
+                    <div class="left-pillars">
+                        <div class="block block-vertical unavailable"><span class="label-mesa">P1</span>Indisponível</div>
+                        <div class="block block-vertical selected"><span class="label-mesa">P2</span>Thanner</div>
+                    </div>
+                    <div class="right-matrix">
+                        <div class="matrix-row">
+                            <div class="block block-horizontal"><span class="label-mesa">Mesa 1</span>Livre</div>
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 2</span>Guilherme</div>
+                        </div>
+                        <div class="matrix-row">
+                            <div class="matrix-group">
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 3</span>Lucas</div>
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 4</span>Abner</div>
+                            </div>
+                            <div class="matrix-group">
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 5</span>Fábio</div>
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 6</span>Márcio</div>
+                            </div>
+                        </div>
+                        <div class="matrix-row">
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 7</span>Miqueas</div>
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 8</span>André</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QUINTA-FEIRA -->
+            <div id="content-quinta" class="tab-container">
+                <div class="info-header">Presentes: Abner, André, Fábio, Guilherme, Miqueas e Márcio. <strong>Resultado: Sem conflito.</strong></div>
+                <div class="layout-container">
+                    <div class="left-pillars">
+                        <div class="block block-vertical unavailable"><span class="label-mesa">P1</span>Indisponível</div>
+                        <div class="block block-vertical unavailable"><span class="label-mesa">P2</span>Indisponível</div>
+                    </div>
+                    <div class="right-matrix">
+                        <div class="matrix-row">
+                            <div class="block block-horizontal"><span class="label-mesa">Mesa 1</span>Livre</div>
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 2</span>Guilherme</div>
+                        </div>
+                        <div class="matrix-row">
+                            <div class="matrix-group">
+                                <div class="block block-horizontal"><span class="label-mesa">Mesa 3</span>Livre</div>
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 4</span>Abner</div>
+                            </div>
+                            <div class="matrix-group">
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 5</span>Fábio</div>
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 6</span>Márcio</div>
+                            </div>
+                        </div>
+                        <div class="matrix-row">
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 7</span>Miqueas</div>
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 8</span>André</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEXTA-FEIRA -->
+            <div id="content-sexta" class="tab-container">
+                <div class="info-header">Presentes: Abner, André, Ariel, Guilherme, Márcio, Natalia, Thanner e Wesley. <strong>Resultado: Sem conflito.</strong></div>
+                <div class="layout-container">
+                    <div class="left-pillars">
+                        <div class="block block-vertical unavailable"><span class="label-mesa">P1</span>Indisponível</div>
+                        <div class="block block-vertical selected"><span class="label-mesa">P2</span>Thanner</div>
+                    </div>
+                    <div class="right-matrix">
+                        <div class="matrix-row">
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 1</span>Natalia</div>
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 2</span>Guilherme</div>
+                        </div>
+                        <div class="matrix-row">
+                            <div class="matrix-group">
+                                <div class="block block-horizontal"><span class="label-mesa">Mesa 3</span>Livre</div>
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 4</span>Ariel</div>
+                            </div>
+                            <div class="matrix-group">
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 5</span>Abner</div>
+                                <div class="block block-horizontal selected"><span class="label-mesa">Mesa 6</span>Márcio</div>
+                            </div>
+                        </div>
+                        <div class="matrix-row">
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 7</span>André</div>
+                            <div class="block block-horizontal selected"><span class="label-mesa">Mesa 8</span>Wesley</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rodapé Operacional -->
+            <div class="button-wrapper">
+                <button class="button greenB" onclick="fecharPopup()">OK, ENTENDI</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function alternarAba(dia) {
+        const abas = document.querySelectorAll('ul.tabs li');
+        abas.forEach(aba => aba.classList.remove('activeTab'));
+
+        const conteudos = document.querySelectorAll('.tab-container');
+        conteudos.forEach(conteudo => conteudo.classList.remove('active-content'));
+
+        document.getElementById('tab-' + dia).classList.add('activeTab');
+        document.getElementById('content-' + dia).classList.add('active-content');
+    }
+
+    /* Função de auditoria do botão fechar */
+    function fecharPopup() {
+        document.getElementById("popup-backdrop").style.display = "none";
+    }
+</script>
+
+</body>
+</html>
